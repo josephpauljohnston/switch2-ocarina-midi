@@ -1,6 +1,6 @@
 # Switch 2 Ocarina MIDI Controller
 
-A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge built on a **Pro Micro nRF52840 (nice!nano)**. Play the Ocarina in *The Legend of Zelda: Ocarina of Time* using any Bluetooth MIDI keyboard (including MPE controllers) or wired TRS MIDI, and configure everything live over **Web Bluetooth**.
+A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge built on a **Pro Micro nRF52840 (nice!nano)**. Play the Ocarina in *The Legend of Zelda: Ocarina of Time Remake for Switch 2* using any Bluetooth MIDI keyboard (including MPE controllers) or wired TRS MIDI, and configure everything live over **Web Bluetooth**.
 
 ## Features
 
