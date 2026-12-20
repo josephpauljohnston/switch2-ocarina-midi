@@ -1,13 +1,13 @@
 # Switch 2 Ocarina MIDI Controller
 
-A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge built on a **Pro Micro nRF52840 (nice!nano)**. Play the Ocarina in *The Legend of Zelda: Ocarina of Time* using any Bluetooth MIDI keyboard (including MPE controllers like the ROLI LUMI Keys) or wired TRS MIDI, and configure everything live over **Web Bluetooth**.
+A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge built on a **Pro Micro nRF52840 (nice!nano)**. Play the Ocarina in *The Legend of Zelda: Ocarina of Time* using any Bluetooth MIDI keyboard (including MPE controllers) or wired TRS MIDI, and configure everything live over **Web Bluetooth**.
 
 ## Features
 
 - **Pure Single-Interface Switch 2 HID:** Strips CDC Serial and enumerates cleanly as a wired HORI Switch gamepad (`VID 0x0F0D` / `PID 0x00C1`).
 - **Dual-Role BLE (`7.5 ms` Low Latency):** Connects to your BLE MIDI keyboard as a Central while simultaneously hosting a Web Bluetooth configuration & live-streaming service as a Peripheral.
 - **Full Chromatic Ocarina Range (C5–E6):** Maps all 17 semitones with calibrated full-tilt (whole step) and half-tilt (semitone) Left Stick bends, plus octave shifting (`-2` to `+2`).
-- **Last-Note Priority & MPE Vibrato:** Holding one key while tapping another cleanly returns to the first key on release. Includes per-channel MPE pitch-bend isolation with adjustable **Vibrato Gain** and **Max Depth** for ROLI LUMI Keys Glide expression.
+- **Last-Note Priority & MPE Vibrato:** Holding one key while tapping another cleanly returns to the first key on release. Includes per-channel MPE pitch-bend isolation with adjustable **Vibrato Gain** and **Max Depth** 
 - **Web Bluetooth Configurator & Live `.mid` Streamer:** Adjust pitch bends, layouts, utility keys, **On Connect** macros, **Pin 017** button macros, and stream `.mid` files directly from Chrome or Edge—all saved to internal flash (`InternalFS`).
 
 ---
@@ -94,7 +94,7 @@ A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge buil
 ### Utility Controls
 - **C3 (MIDI 48)** or **Sustain Pedal (CC 64):** D-Pad Left (Equip Ocarina)
 - **D3 (MIDI 50):** Hold `L + R` (Manual controller pairing)
-- **Pitch Bend / LUMI Key Wiggle:** Left Stick Y vibrato (configurable gain & max depth)
+- **Expression:** Left Stick Y vibrato (configurable gain & max depth)
 
 ## License
 
