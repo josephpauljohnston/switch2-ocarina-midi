@@ -59,7 +59,7 @@ A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge buil
 ## Web Bluetooth Configurator & MIDI Player
 
 1. Open the hosted configurator in **Google Chrome** or **Microsoft Edge** (do **not** pair the dongle in Windows Bluetooth Settings first).
-   - **GitHub Pages:** `[https://josephpauljohnston.github.io/switch2-ocarina-midi/](https://josephpauljohnston.github.io/switch2-ocarina-midi/)`
+   - **GitHub Pages:** `<https://josephpauljohnston.github.io/switch2-ocarina-midi/>`
    - **Local Server:** Run `py -m http.server 8000` inside the `docs/` folder and open `http://localhost:8000`.
 2. Click **Connect BLE** and select **`Switch2-Ocarina-MIDI`**.
 3. Adjust any setting live while plugged into the Switch 2 and click **Apply & Save All to Flash**.
