@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Switch 2 Ocarina MIDI Configurator</title>
+<style>
+  :root {
+    --bg: #111315;
+    --panel: #191c20;
+    --subpanel: #131619;
+    --border: #2c3138;
+    --text: #e6e9ed;
+    --muted: #8b949e;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --ok: #22c55e;
+    --warn: #eab308;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 840px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+  .status-bar { display: flex; align-items: center; gap: 10px; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--muted); display: inline-block;
+  }
+  .dot.connected { background: var(--ok); }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .panel h2 {
+    margin: 0 0 14px 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .panel-head h2 { margin: 0; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .field label strong { color: var(--text); font-weight: 600; }
+  select, input[type="number"], input[type="file"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 9px;
+    font: inherit;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .check-row {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 22px; font-size: 13px;
+  }
+  button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 12px;
+    font: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  button:hover:not(:disabled) { border-color: var(--text); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button.sm { padding: 4px 8px; font-size: 12px; }
+
+  /* MIDI Player */
+  .player-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .progress-wrap {
+    flex: 1;
+    min-width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.08s linear;
+  }
+  .player-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .note-pill {
+    display: inline-block;
+    min-width: 52px;
+    text-align: center;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--ok);
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  /* Sequence Step Builder & Styled Icons */
+  .step-card {
+    background: var(--subpanel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .step-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .step-card.is-delay .step-top { margin-bottom: 0; }
+  .step-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .step-title.delay { color: var(--warn); }
+  .step-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-icon.hold {
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    color: #60a5fa;
+  }
+  .step-icon.delay {
+    background: rgba(234, 179, 8, 0.14);
+    border: 1px solid rgba(234, 179, 8, 0.4);
+    color: #facc15;
+  }
+  .btn-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .btn-icon.hold { color: #60a5fa; }
+  .btn-icon.delay { color: #facc15; }
+
+  .step-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .step-meta input[type="number"] { width: 88px; padding: 4px 6px; font-size: 13px; }
+  .btn-rows { display: flex; flex-direction: column; gap: 8px; }
+  .btn-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    min-width: 56px;
+  }
+  .btn-toggle {
+    padding: 4px 9px;
+    font-size: 12px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-toggle.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .macro-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .actions-group { display: flex; flex-wrap: wrap; gap: 10px; }
+  #log {
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: #0c0d0f;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .banner {
+    display: none;
+    background: #2b2111;
+    border: 1px solid var(--warn);
+    color: #fde68a;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  fieldset { border: none; padding: 0; margin: 0; }
+  fieldset:disabled { opacity: 0.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Switch 2 Ocarina MIDI Dongle</h1>
+    <div class="status-bar">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Disconnected</span>
+      <button id="connectBtn" class="primary">Connect BLE</button>
+    </div>
+  </header>
+
+  <div id="envBanner" class="banner"></div>
+
+  <fieldset id="controls" disabled>
+    <!-- MIDI File Player -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>MIDI File Player (Live BLE Stream)</h2>
+        <span id="liveNoteBadge" class="note-pill">—</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="midiFileInput">Load .mid / .midi File</label>
+          <input type="file" id="midiFileInput" accept=".mid,.midi">
+        </div>
+        <div class="field">
+          <label for="midiTrackSelect">Track <strong id="trackFitInfo">—</strong></label>
+          <select id="midiTrackSelect" disabled>
+            <option value="-1">No file loaded</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="midiTranspose">Transpose (Semitones) <strong id="valTranspose">0</strong></label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="range" id="midiTranspose" min="-24" max="24" value="0" style="flex:1;">
+            <button type="button" id="autoFitBtn" class="sm" disabled>Auto-Fit</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="midiTempo">Tempo <strong id="valTempo">100%</strong></label>
+          <input type="range" id="midiTempo" min="50" max="200" step="5" value="100">
+        </div>
+        <div class="field">
+          <label for="repeatGapMs">Repeated-Note Release Gap (ms)</label>
+          <input type="number" id="repeatGapMs" min="0" max="150" step="5" value="35">
+        </div>
+      </div>
+
+      <div class="player-bar">
+        <button type="button" id="midiPlayBtn" class="primary" disabled>▶ Play</button>
+        <button type="button" id="midiPauseBtn" disabled>❚❚ Pause</button>
+        <button type="button" id="midiStopBtn" disabled>■ Stop</button>
+        <div class="progress-wrap">
+          <div class="progress-track"><div id="midiProgressFill" class="progress-fill"></div></div>
+          <div class="player-meta">
+            <span id="midiTimeLabel">0:00 / 0:00</span>
+            <span id="midiStatusLabel">Load a .mid file to stream</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- On Connect Sequence -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>On Connect Sequence</h2>
+        <div class="step-meta">
+          <label for="onConnectRepeats" style="font-size:12px;color:var(--muted);">Boot Repeats:</label>
+          <input type="number" id="onConnectRepeats" min="1" max="10" value="4" style="width:64px;">
+        </div>
+      </div>
+      <div id="onConnectStepList"></div>
+      <div class="macro-toolbar">
+        <button type="button" id="addOnConnectPressBtn">
+          <svg class="btn-icon hold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5.5" r="2.2"/><circle cx="12" cy="18.5" r="2.2"/><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/>
+          </svg>
+          Add Button Hold
+        </button>
+        <button type="button" id="addOnConnectDelayBtn">
+          <svg class="btn-icon delay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9.5 2.5h5"/><path d="M12 2.5v2.5"/>
+          </svg>
+          Add Delay
+        </button>
+        <span style="flex:1"></span>
+        <button type="button" id="testOnConnectBtn">Test On Connect Now</button>
+      </div>
+    </div>
+
+    <!-- Pin 017 Button Sequence -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Pin 017 Button Sequence</h2>
+        <div class="step-meta">
+          <label for="btn017Repeats" style="font-size:12px;color:var(--muted);">Repeats:</label>
+          <input type="number" id="btn017Repeats" min="1" max="10" value="1" style="width:64px;">
+        </div>
+      </div>
+      <div id="btn017StepList"></div>
+      <div class="macro-toolbar">
+        <button type="button" id="addBtn017PressBtn">
+          <svg class="btn-icon hold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5.5" r="2.2"/><circle cx="12" cy="18.5" r="2.2"/><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/>
+          </svg>
+          Add Button Hold
+        </button>
+        <button type="button" id="addBtn017DelayBtn">
+          <svg class="btn-icon delay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9.5 2.5h5"/><path d="M12 2.5v2.5"/>
+          </svg>
+          Add Delay
+        </button>
+        <span style="flex:1"></span>
+        <button type="button" id="testBtn017Btn">Test Pin 017 Now</button>
+      </div>
+    </div>
+
+    <!-- Layout & Range -->
+    <div class="panel">
+      <h2>Layout &amp; Keyboard Range</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="layout">Ocarina Control Layout</label>
+          <select id="layout">
+            <option value="0">Normal (L, R, A, Y, X)</option>
+            <option value="1">Classic (R, B, A, Y, X)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="octaveShift">Playable Range <strong id="rangeLabel">C5 – E6</strong></label>
+          <select id="octaveShift">
+            <option value="-2">-2 Octaves (C3 – E4)</option>
+            <option value="-1">-1 Octave (C4 – E5)</option>
+            <option value="0" selected>0 Default (C5 – E6)</option>
+            <option value="1">+1 Octave (C6 – E7)</option>
+            <option value="2">+2 Octaves (C7 – E8)</option>
+          </select>
+        </div>
+        <div class="check-row">
+          <input type="checkbox" id="uartEnabled" checked>
+          <label for="uartEnabled">Enable UART TRS Fallback (Serial1)</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pitch Bend & Vibrato Calibration -->
+    <div class="panel">
+      <h2>Left Stick Pitch Bend &amp; LUMI Wiggle Vibrato (128 = Center)</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="stickFullUp">Full Up (Whole Step Sharp) <strong id="valFullUp">0</strong></label>
+          <input type="range" id="stickFullUp" min="0" max="127" value="0">
+        </div>
+        <div class="field">
+          <label for="stickHalfUp">Half Up (Semitone Sharp) <strong id="valHalfUp">64</strong></label>
+          <input type="range" id="stickHalfUp" min="0" max="127" value="64">
+        </div>
+        <div class="field">
+          <label for="stickHalfDown">Half Down (Semitone Flat) <strong id="valHalfDown">192</strong></label>
+          <input type="range" id="stickHalfDown" min="129" max="255" value="192">
+        </div>
+        <div class="field">
+          <label for="stickFullDown">Full Down (Whole Step Flat) <strong id="valFullDown">255</strong></label>
+          <input type="range" id="stickFullDown" min="129" max="255" value="255">
+        </div>
+        <div class="field">
+          <label for="deadzone">Wiggle / Pitch Deadzone <strong id="valDeadzone">24</strong></label>
+          <input type="range" id="deadzone" min="0" max="512" step="4" value="24">
+        </div>
+        <div class="field">
+          <label for="vibratoGain">Wiggle Vibrato Gain <strong id="valVibratoGain">6x</strong></label>
+          <input type="range" id="vibratoGain" min="1" max="20" step="1" value="6">
+        </div>
+        <div class="field">
+          <label for="vibratoMaxDepth">Wiggle Max Depth (Stick Units) <strong id="valVibratoMaxDepth">±32</strong></label>
+          <input type="range" id="vibratoMaxDepth" min="0" max="127" step="1" value="32">
+        </div>
+      </div>
+    </div>
+
+    <!-- Utility & Equip Triggers -->
+    <div class="panel">
+      <h2>Utility &amp; Equip Triggers (-1 = Disabled)</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="equipNote">Equip MIDI Note <strong id="equipNoteName">C3</strong></label>
+          <input type="number" id="equipNote" min="-1" max="127" value="48">
+        </div>
+        <div class="field">
+          <label for="equipCC">Equip MIDI CC (64 = Sustain)</label>
+          <input type="number" id="equipCC" min="-1" max="127" value="64">
+        </div>
+        <div class="field">
+          <label>Equip D-Pad Direction</label>
+          <div id="equipDpadBtns" class="btn-grid"></div>
+        </div>
+        <div class="field">
+          <label for="pairNote">Manual L+R MIDI Note <strong id="pairNoteName">D3</strong></label>
+          <input type="number" id="pairNote" min="-1" max="127" value="50">
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <div class="actions-group">
+        <button id="saveBtn" class="primary">Apply &amp; Save All to Flash</button>
+        <button id="reloadBtn">Reload from Dongle</button>
+      </div>
+      <button id="resetBtn" class="danger">Factory Reset</button>
+    </div>
+  </fieldset>
+
+  <div id="log">Ready. Serve this page over http://localhost and click Connect BLE.</div>
+</div>
+
+<script>
+const SERVICE_UUID          = '7f3a0001-4c2b-4e8a-9d1f-8b6e5a2c1001';
+const CONFIG_CHAR_UUID      = '7f3a0002-4c2b-4e8a-9d1f-8b6e5a2c1001';
+const MACRO_CHAR_UUID       = '7f3a0003-4c2b-4e8a-9d1f-8b6e5a2c1001';
+const BTN017_CHAR_UUID      = '7f3a0004-4c2b-4e8a-9d1f-8b6e5a2c1001';
+const MIDI_STREAM_CHAR_UUID = '7f3a0005-4c2b-4e8a-9d1f-8b6e5a2c1001';
+const CONFIG_VERSION        = 2;
+const CONFIG_LEN            = 16;
+const MAX_STEPS             = 16;
+const MACRO_LEN             = 2 + (MAX_STEPS * 5);
+const NOTE_NAMES            = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+const SVG_HOLD = `
+  <span class="step-icon hold" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="5.5" r="2.2"/><circle cx="12" cy="18.5" r="2.2"/><circle cx="5.5" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="2.2"/>
+    </svg>
+  </span>`;
+
+const SVG_DELAY = `
+  <span class="step-icon delay" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9.5 2.5h5"/><path d="M12 2.5v2.5"/>
+    </svg>
+  </span>`;
+
+const SWITCH_BUTTONS = [
+  { bit: 0,  label: 'Y' },
+  { bit: 1,  label: 'B' },
+  { bit: 2,  label: 'A' },
+  { bit: 3,  label: 'X' },
+  { bit: 4,  label: 'L' },
+  { bit: 5,  label: 'R' },
+  { bit: 6,  label: 'ZL' },
+  { bit: 7,  label: 'ZR' },
+  { bit: 8,  label: '−' },
+  { bit: 9,  label: '+' },
+  { bit: 10, label: 'L3' },
+  { bit: 11, label: 'R3' },
+  { bit: 12, label: 'Home' },
+  { bit: 13, label: 'Cap' }
+];
+
+const DPAD_STEP_BUTTONS = [
+  { code: 1, label: '▲ Up' },
+  { code: 2, label: '► Right' },
+  { code: 3, label: '▼ Down' },
+  { code: 4, label: '◄ Left' }
+];
+
+const DPAD_EQUIP_BUTTONS = [
+  { code: 0, label: '▲ Up' },
+  { code: 1, label: '► Right' },
+  { code: 2, label: '▼ Down' },
+  { code: 3, label: '◄ Left' }
+];
+
+let device         = null;
+let configChar     = null;
+let macroChar      = null;
+let btn017Char     = null;
+let midiStreamChar = null;
+
+let equipDpadDir = 3;
+
+function defaultSteps() {
+  return [
+    { type: 'press', buttons: (1 << 4) | (1 << 5), dpad: 0, durationMs: 250 },
+    { type: 'delay', buttons: 0, dpad: 0, durationMs: 1000 },
+    { type: 'press', buttons: (1 << 2), dpad: 0, durationMs: 250 },
+    { type: 'delay', buttons: 0, dpad: 0, durationMs: 1000 },
+    { type: 'press', buttons: 0, dpad: 4, durationMs: 250 },
+    { type: 'delay', buttons: 0, dpad: 0, durationMs: 1250 }
+  ];
+}
+
+let onConnectSteps = defaultSteps();
+let btn017Steps    = defaultSteps();
+
+const $ = (id) => document.getElementById(id);
+function log(msg) { $('log').textContent = msg; }
+
+function midiToName(n) {
+  n = parseInt(n, 10);
+  if (isNaN(n) || n < 0 || n > 127) return 'Off';
+  return NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+}
+
+function fmtTime(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function updateLabels() {
+  const shift = parseInt($('octaveShift').value, 10);
+  $('rangeLabel').textContent        = `C${5 + shift} – E${6 + shift}`;
+  $('valFullUp').textContent         = $('stickFullUp').value;
+  $('valHalfUp').textContent         = $('stickHalfUp').value;
+  $('valHalfDown').textContent       = $('stickHalfDown').value;
+  $('valFullDown').textContent       = $('stickFullDown').value;
+  $('valDeadzone').textContent       = $('deadzone').value;
+  $('valVibratoGain').textContent    = $('vibratoGain').value + 'x';
+  $('valVibratoMaxDepth').textContent = '±' + $('vibratoMaxDepth').value;
+  $('equipNoteName').textContent     = midiToName($('equipNote').value);
+  $('pairNoteName').textContent      = midiToName($('pairNote').value);
+  $('valTranspose').textContent      = ($('midiTranspose').value > 0 ? '+' : '') + $('midiTranspose').value;
+  $('valTempo').textContent          = $('midiTempo').value + '%';
+  updateTrackFitInfo();
+}
+
+['octaveShift','stickFullUp','stickHalfUp','stickHalfDown','stickFullDown','deadzone','vibratoGain','vibratoMaxDepth','equipNote','pairNote','midiTranspose','midiTempo']
+  .forEach(id => $(id).addEventListener('input', updateLabels));
+
+// =====================================================================
+// Standard MIDI File (SMF) Parser & Monophonic Real-Time BLE Streamer
+// =====================================================================
+let parsedMidi = null;
+let playbackTimeline = [];
+let playerState = {
+  playing: false,
+  paused: false,
+  offsetMs: 0,
+  startPerfMs: 0,
+  eventIdx: 0,
+  timerId: null,
+  bleQueue: Promise.resolve()
+};
+
+function parseMidiFile(arrayBuffer) {
+  const dv = new DataView(arrayBuffer);
+  let pos = 0;
+
+  const readStr = (n) => {
+    let s = '';
+    for (let i = 0; i < n; i++) s += String.fromCharCode(dv.getUint8(pos++));
+    return s;
+  };
+  const readVarLen = () => {
+    let val = 0, b;
+    do {
+      b = dv.getUint8(pos++);
+      val = (val << 7) | (b & 0x7F);
+    } while (b & 0x80);
+    return val;
+  };
+
+  if (readStr(4) !== 'MThd') throw new Error('Not a valid MIDI file (missing MThd).');
+  const hdrLen = dv.getUint32(pos); pos += 4;
+  pos += 2;
+  const numTracks = dv.getUint16(pos); pos += 2;
+  const division  = dv.getUint16(pos); pos += 2;
+  if (hdrLen > 6) pos += (hdrLen - 6);
+  if (division & 0x8000) throw new Error('SMPTE timecode MIDI files are not supported.');
+  const ppqn = division;
+
+  const tempoMap = [{ tick: 0, usPerBeat: 500000 }];
+  const rawTracks = [];
+
+  for (let t = 0; t < numTracks; t++) {
+    if (pos + 8 > dv.byteLength || readStr(4) !== 'MTrk') break;
+    const trkLen = dv.getUint32(pos); pos += 4;
+    const trkEnd = pos + trkLen;
+    let tick = 0;
+    let runningStatus = 0;
+    let name = `Track ${t + 1}`;
+    const events = [];
+
+    while (pos < trkEnd) {
+      tick += readVarLen();
+      let status = dv.getUint8(pos);
+      if (status & 0x80) {
+        pos++;
+        if (status < 0xF0) runningStatus = status;
+      } else {
+        status = runningStatus;
+      }
+
+      if (status === 0xFF) {
+        const metaType = dv.getUint8(pos++);
+        const len = readVarLen();
+        if (metaType === 0x51 && len === 3) {
+          const us = (dv.getUint8(pos) << 16) | (dv.getUint8(pos + 1) << 8) | dv.getUint8(pos + 2);
+          tempoMap.push({ tick, usPerBeat: us });
+        } else if (metaType === 0x03 && len > 0) {
+          let txt = '';
+          for (let i = 0; i < len; i++) txt += String.fromCharCode(dv.getUint8(pos + i));
+          if (txt.trim()) name = txt.trim();
+        }
+        pos += len;
+      } else if (status === 0xF0 || status === 0xF7) {
+        pos += readVarLen();
+      } else {
+        const msgType = status & 0xF0;
+        if (msgType === 0x90 || msgType === 0x80) {
+          const note = dv.getUint8(pos++) & 0x7F;
+          const vel  = dv.getUint8(pos++) & 0x7F;
+          events.push({ tick, type: (msgType === 0x90 && vel > 0) ? 'on' : 'off', note });
+        } else if (msgType === 0xC0 || msgType === 0xD0) {
+          pos += 1;
+        } else {
+          pos += 2;
+        }
+      }
+    }
+    pos = trkEnd;
+    rawTracks.push({ name, events });
+  }
+
+  tempoMap.sort((a, b) => a.tick - b.tick);
+  const tempoSegs = [];
+  let accMs = 0, prevTick = 0, curUs = 500000;
+  for (const tm of tempoMap) {
+    accMs += ((tm.tick - prevTick) * curUs) / (ppqn * 1000);
+    tempoSegs.push({ tick: tm.tick, ms: accMs, usPerBeat: tm.usPerBeat });
+    prevTick = tm.tick;
+    curUs = tm.usPerBeat;
+  }
+  const tickToMs = (tk) => {
+    let seg = tempoSegs[0];
+    for (let i = 1; i < tempoSegs.length; i++) {
+      if (tempoSegs[i].tick <= tk) seg = tempoSegs[i];
+      else break;
+    }
+    return seg.ms + ((tk - seg.tick) * seg.usPerBeat) / (ppqn * 1000);
+  };
+
+  let maxMs = 0;
+  const tracks = rawTracks.map((rt) => {
+    const active = new Map();
+    const notes = [];
+    for (const ev of rt.events) {
+      const ms = tickToMs(ev.tick);
+      if (ev.type === 'on') {
+        if (active.has(ev.note)) {
+          notes.push({ note: ev.note, startMs: active.get(ev.note), endMs: ms });
+        }
+        active.set(ev.note, ms);
+      } else if (active.has(ev.note)) {
+        const startMs = active.get(ev.note);
+        active.delete(ev.note);
+        notes.push({ note: ev.note, startMs, endMs: Math.max(startMs + 20, ms) });
+        if (ms > maxMs) maxMs = ms;
+      }
+    }
+    for (const [note, startMs] of active.entries()) {
+      notes.push({ note, startMs, endMs: startMs + 250 });
+      if (startMs + 250 > maxMs) maxMs = startMs + 250;
+    }
+    notes.sort((a, b) => a.startMs - b.startMs);
+    return { name: rt.name, notes };
+  }).filter(t => t.notes.length > 0);
+
+  return { tracks, durationMs: maxMs };
+}
+
+function getSelectedNotes() {
+  if (!parsedMidi) return [];
+  const idx = parseInt($('midiTrackSelect').value, 10);
+  if (idx === -1) return parsedMidi.tracks.flatMap(t => t.notes);
+  return parsedMidi.tracks[idx] ? parsedMidi.tracks[idx].notes : [];
+}
+
+function getOcarinaBounds() {
+  const shift = parseInt($('octaveShift').value, 10) * 12;
+  return { min: 72 + shift, max: 88 + shift };
+}
+
+function updateTrackFitInfo() {
+  const notes = getSelectedNotes();
+  if (!notes.length) { $('trackFitInfo').textContent = '—'; return; }
+  const tr = parseInt($('midiTranspose').value, 10);
+  const { min, max } = getOcarinaBounds();
+  let inRange = 0;
+  for (const n of notes) {
+    const shifted = n.note + tr;
+    if (shifted >= min && shifted <= max) inRange++;
+  }
+  const pct = Math.round((inRange / notes.length) * 100);
+  $('trackFitInfo').textContent = `${inRange}/${notes.length} in range (${pct}%)`;
+}
+
+function buildMonophonicTimeline() {
+  const notes = getSelectedNotes();
+  const transpose = parseInt($('midiTranspose').value, 10);
+  const gapMs = Math.max(0, parseInt($('repeatGapMs').value, 10) || 0);
+  const { min, max } = getOcarinaBounds();
+
+  const raw = [];
+  for (const n of notes) {
+    const shifted = n.note + transpose;
+    if (shifted < min || shifted > max) continue;
+    raw.push({ timeMs: n.startMs, type: 'on', note: shifted });
+    raw.push({ timeMs: n.endMs, type: 'off', note: shifted });
+  }
+  raw.sort((a, b) => a.timeMs - b.timeMs || (a.type === 'off' ? -1 : 1));
+
+  const held = new Set();
+  const out = [];
+  let current = -1;
+
+  for (const ev of raw) {
+    if (ev.type === 'on') held.add(ev.note);
+    else held.delete(ev.note);
+
+    const next = held.size ? Math.max(...held) : -1;
+    if (next !== current) {
+      if (current !== -1) {
+        out.push({ timeMs: ev.timeMs, type: 'off', note: current });
+      }
+      if (next !== -1) {
+        out.push({ timeMs: ev.timeMs, type: 'on', note: next });
+      }
+      current = next;
+    } else if (ev.type === 'on' && next === current && current !== -1 && gapMs > 0) {
+      const offTime = Math.max(0, ev.timeMs - gapMs);
+      out.push({ timeMs: offTime, type: 'off', note: current });
+      out.push({ timeMs: ev.timeMs, type: 'on', note: current });
+    }
+  }
+  out.sort((a, b) => a.timeMs - b.timeMs || (a.type === 'off' ? -1 : 1));
+  return out;
+}
+
+function sendStreamMidi(status, d1, d2) {
+  if (!midiStreamChar) return;
+  const pkt = new Uint8Array([status, d1 & 0x7F, d2 & 0x7F]);
+  playerState.bleQueue = playerState.bleQueue.then(() => {
+    if (!midiStreamChar) return;
+    if (midiStreamChar.writeValueWithoutResponse) {
+      return midiStreamChar.writeValueWithoutResponse(pkt).catch(() => {});
+    }
+    return midiStreamChar.writeValue(pkt).catch(() => {});
+  });
+}
+
+function stopMidiPlayback(sendPanic = true) {
+  if (playerState.timerId) {
+    clearInterval(playerState.timerId);
+    playerState.timerId = null;
+  }
+  playerState.playing = false;
+  playerState.paused = false;
+  playerState.offsetMs = 0;
+  playerState.eventIdx = 0;
+  if (sendPanic) sendStreamMidi(0xB0, 123, 0);
+  $('liveNoteBadge').textContent = '—';
+  $('midiProgressFill').style.width = '0%';
+  if (parsedMidi) {
+    $('midiTimeLabel').textContent = `0:00 / ${fmtTime(parsedMidi.durationMs)}`;
+    $('midiStatusLabel').textContent = 'Stopped';
+  }
+  $('midiPlayBtn').disabled = !parsedMidi;
+  $('midiPauseBtn').disabled = true;
+  $('midiStopBtn').disabled = true;
+}
+
+function startMidiPlayback() {
+  if (!parsedMidi || !midiStreamChar) return;
+  if (!playerState.paused) {
+    playbackTimeline = buildMonophonicTimeline();
+    playerState.offsetMs = 0;
+    playerState.eventIdx = 0;
+  }
+  playerState.playing = true;
+  playerState.paused = false;
+  playerState.startPerfMs = performance.now();
+
+  $('midiPlayBtn').disabled = true;
+  $('midiPauseBtn').disabled = false;
+  $('midiStopBtn').disabled = false;
+  $('midiStatusLabel').textContent = 'Streaming to Switch 2...';
+
+  playerState.timerId = setInterval(() => {
+    const tempoScale = (parseInt($('midiTempo').value, 10) || 100) / 100;
+    const elapsedSongMs = playerState.offsetMs + (performance.now() - playerState.startPerfMs) * tempoScale;
+
+    while (playerState.eventIdx < playbackTimeline.length &&
+           playbackTimeline[playerState.eventIdx].timeMs <= elapsedSongMs) {
+      const ev = playbackTimeline[playerState.eventIdx++];
+      if (ev.type === 'on') {
+        sendStreamMidi(0x90, ev.note, 100);
+        $('liveNoteBadge').textContent = midiToName(ev.note);
+      } else {
+        sendStreamMidi(0x80, ev.note, 0);
+        $('liveNoteBadge').textContent = '—';
+      }
+    }
+
+    const dur = Math.max(1, parsedMidi.durationMs);
+    $('midiProgressFill').style.width = Math.min(100, (elapsedSongMs / dur) * 100) + '%';
+    $('midiTimeLabel').textContent = `${fmtTime(elapsedSongMs)} / ${fmtTime(dur)}`;
+
+    if (playerState.eventIdx >= playbackTimeline.length && elapsedSongMs >= dur) {
+      stopMidiPlayback(true);
+      $('midiStatusLabel').textContent = 'Finished';
+    }
+  }, 10);
+}
+
+$('midiFileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  stopMidiPlayback(false);
+  try {
+    const buf = await file.arrayBuffer();
+    parsedMidi = parseMidiFile(buf);
+    const sel = $('midiTrackSelect');
+    sel.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '-1';
+    allOpt.textContent = `All Tracks Merged (${parsedMidi.tracks.reduce((a, t) => a + t.notes.length, 0)} notes)`;
+    sel.appendChild(allOpt);
+    parsedMidi.tracks.forEach((t, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = `${t.name} (${t.notes.length} notes)`;
+      sel.appendChild(opt);
+    });
+    if (parsedMidi.tracks.length > 0) sel.value = '0';
+    sel.disabled = false;
+    $('autoFitBtn').disabled = false;
+    $('midiPlayBtn').disabled = false;
+    $('midiTimeLabel').textContent = `0:00 / ${fmtTime(parsedMidi.durationMs)}`;
+    $('midiStatusLabel').textContent = `Loaded "${file.name}"`;
+    updateTrackFitInfo();
+    log(`Loaded MIDI file "${file.name}" (${parsedMidi.tracks.length} playable track(s)).`);
+  } catch (err) {
+    parsedMidi = null;
+    log('MIDI parse error: ' + err.message);
+  }
+});
+
+$('midiTrackSelect').addEventListener('change', () => {
+  stopMidiPlayback(false);
+  updateTrackFitInfo();
+});
+
+$('autoFitBtn').addEventListener('click', () => {
+  const notes = getSelectedNotes();
+  if (!notes.length) return;
+  const { min, max } = getOcarinaBounds();
+  let bestShift = 0, bestCount = -1;
+  for (let shift = -24; shift <= 24; shift++) {
+    let count = 0;
+    for (const n of notes) {
+      const s = n.note + shift;
+      if (s >= min && s <= max) count++;
+    }
+    if (count > bestCount || (count === bestCount && Math.abs(shift) < Math.abs(bestShift))) {
+      bestCount = count;
+      bestShift = shift;
+    }
+  }
+  $('midiTranspose').value = bestShift;
+  updateLabels();
+  log(`Auto-Fit set transpose to ${bestShift > 0 ? '+' : ''}${bestShift} semitones.`);
+});
+
+$('midiPlayBtn').addEventListener('click', startMidiPlayback);
+
+$('midiPauseBtn').addEventListener('click', () => {
+  if (!playerState.playing) return;
+  const tempoScale = (parseInt($('midiTempo').value, 10) || 100) / 100;
+  playerState.offsetMs += (performance.now() - playerState.startPerfMs) * tempoScale;
+  clearInterval(playerState.timerId);
+  playerState.timerId = null;
+  playerState.playing = false;
+  playerState.paused = true;
+  sendStreamMidi(0xB0, 123, 0);
+  $('liveNoteBadge').textContent = '—';
+  $('midiPlayBtn').disabled = false;
+  $('midiPauseBtn').disabled = true;
+  $('midiStatusLabel').textContent = 'Paused';
+});
+
+$('midiStopBtn').addEventListener('click', () => stopMidiPlayback(true));
+
+// =====================================================================
+// Sequence Builders & Config UI
+// =====================================================================
+function renderEquipDpad() {
+  const wrap = $('equipDpadBtns');
+  wrap.innerHTML = '';
+  DPAD_EQUIP_BUTTONS.forEach(d => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-toggle' + (equipDpadDir === d.code ? ' active' : '');
+    btn.textContent = d.label;
+    btn.addEventListener('click', () => {
+      equipDpadDir = d.code;
+      renderEquipDpad();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function renderSequence(steps, listId, addPressBtnId, addDelayBtnId) {
+  const list = $(listId);
+  list.innerHTML = '';
+
+  steps.forEach((step, idx) => {
+    const isDelay = step.type === 'delay';
+    const card = document.createElement('div');
+    card.className = 'step-card' + (isDelay ? ' is-delay' : '');
+
+    const top = document.createElement('div');
+    top.className = 'step-top';
+
+    const title = document.createElement('span');
+    title.className = 'step-title' + (isDelay ? ' delay' : '');
+    title.innerHTML = (isDelay ? SVG_DELAY : SVG_HOLD) +
+      `<span>Step ${idx + 1}: ${isDelay ? 'Delay' : 'Button Hold'}</span>`;
+
+    const meta = document.createElement('div');
+    meta.className = 'step-meta';
+
+    const durLabel = document.createElement('span');
+    durLabel.style.cssText = 'font-size:12px;color:var(--muted);';
+    durLabel.textContent = isDelay ? 'Wait (ms):' : 'Hold (ms):';
+
+    const durInput = document.createElement('input');
+    durInput.type = 'number';
+    durInput.min = 10;
+    durInput.max = 10000;
+    durInput.step = 50;
+    durInput.value = step.durationMs;
+    durInput.addEventListener('change', () => {
+      step.durationMs = Math.max(10, Math.min(10000, parseInt(durInput.value, 10) || 250));
+      durInput.value = step.durationMs;
+    });
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button'; upBtn.className = 'sm'; upBtn.textContent = '↑';
+    upBtn.disabled = idx === 0;
+    upBtn.addEventListener('click', () => {
+      [steps[idx - 1], steps[idx]] = [steps[idx], steps[idx - 1]];
+      renderSequence(steps, listId, addPressBtnId, addDelayBtnId);
+    });
+
+    const dnBtn = document.createElement('button');
+    dnBtn.type = 'button'; dnBtn.className = 'sm'; dnBtn.textContent = '↓';
+    dnBtn.disabled = idx === steps.length - 1;
+    dnBtn.addEventListener('click', () => {
+      [steps[idx + 1], steps[idx]] = [steps[idx], steps[idx + 1]];
+      renderSequence(steps, listId, addPressBtnId, addDelayBtnId);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button'; delBtn.className = 'sm danger'; delBtn.textContent = '×';
+    delBtn.addEventListener('click', () => {
+      steps.splice(idx, 1);
+      renderSequence(steps, listId, addPressBtnId, addDelayBtnId);
+    });
+
+    meta.append(durLabel, durInput, upBtn, dnBtn, delBtn);
+    top.append(title, meta);
+    card.appendChild(top);
+
+    if (!isDelay) {
+      const rows = document.createElement('div');
+      rows.className = 'btn-rows';
+
+      const btnRow = document.createElement('div');
+      btnRow.className = 'btn-grid';
+      const btnLbl = document.createElement('span');
+      btnLbl.className = 'row-label';
+      btnLbl.textContent = 'Buttons';
+      btnRow.appendChild(btnLbl);
+
+      SWITCH_BUTTONS.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-toggle' + ((step.buttons & (1 << b.bit)) ? ' active' : '');
+        btn.textContent = b.label;
+        btn.addEventListener('click', () => {
+          step.buttons ^= (1 << b.bit);
+          btn.classList.toggle('active', (step.buttons & (1 << b.bit)) !== 0);
+        });
+        btnRow.appendChild(btn);
+      });
+
+      const dpadRow = document.createElement('div');
+      dpadRow.className = 'btn-grid';
+      const dpadLbl = document.createElement('span');
+      dpadLbl.className = 'row-label';
+      dpadLbl.textContent = 'D-Pad';
+      dpadRow.appendChild(dpadLbl);
+
+      DPAD_STEP_BUTTONS.forEach(d => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-toggle' + (step.dpad === d.code ? ' active' : '');
+        btn.textContent = d.label;
+        btn.addEventListener('click', () => {
+          step.dpad = (step.dpad === d.code) ? 0 : d.code;
+          dpadRow.querySelectorAll('.btn-toggle').forEach((el, i) => {
+            el.classList.toggle('active', step.dpad === DPAD_STEP_BUTTONS[i].code);
+          });
+        });
+        dpadRow.appendChild(btn);
+      });
+
+      rows.append(btnRow, dpadRow);
+      card.appendChild(rows);
+    }
+
+    list.appendChild(card);
+  });
+
+  $(addPressBtnId).disabled = steps.length >= MAX_STEPS;
+  $(addDelayBtnId).disabled = steps.length >= MAX_STEPS;
+}
+
+function renderAllSequences() {
+  renderSequence(onConnectSteps, 'onConnectStepList', 'addOnConnectPressBtn', 'addOnConnectDelayBtn');
+  renderSequence(btn017Steps, 'btn017StepList', 'addBtn017PressBtn', 'addBtn017DelayBtn');
+}
+
+$('addOnConnectPressBtn').addEventListener('click', () => {
+  if (onConnectSteps.length < MAX_STEPS) {
+    onConnectSteps.push({ type: 'press', buttons: 0, dpad: 0, durationMs: 250 });
+    renderAllSequences();
+  }
+});
+$('addOnConnectDelayBtn').addEventListener('click', () => {
+  if (onConnectSteps.length < MAX_STEPS) {
+    onConnectSteps.push({ type: 'delay', buttons: 0, dpad: 0, durationMs: 1000 });
+    renderAllSequences();
+  }
+});
+$('addBtn017PressBtn').addEventListener('click', () => {
+  if (btn017Steps.length < MAX_STEPS) {
+    btn017Steps.push({ type: 'press', buttons: 0, dpad: 0, durationMs: 250 });
+    renderAllSequences();
+  }
+});
+$('addBtn017DelayBtn').addEventListener('click', () => {
+  if (btn017Steps.length < MAX_STEPS) {
+    btn017Steps.push({ type: 'delay', buttons: 0, dpad: 0, durationMs: 1000 });
+    renderAllSequences();
+  }
+});
+
+if (!navigator.bluetooth) {
+  const b = $('envBanner');
+  b.style.display = 'block';
+  b.textContent = location.protocol === 'file:'
+    ? 'Web Bluetooth is blocked on file:// URLs. Run "py -m http.server 8000" in this folder and open http://localhost:8000 in Chrome or Edge.'
+    : 'Web Bluetooth is not available in this browser. Open this page in Chrome or Edge.';
+  $('connectBtn').disabled = true;
+}
+
+function setConnected(connected) {
+  $('statusDot').classList.toggle('connected', connected);
+  $('statusText').textContent = connected ? 'Connected' : 'Disconnected';
+  $('connectBtn').textContent = connected ? 'Disconnect' : 'Connect BLE';
+  $('controls').disabled = !connected;
+  if (!connected) stopMidiPlayback(false);
+}
+
+function unpackConfigToUI(dv) {
+  if (dv.byteLength < CONFIG_LEN) return;
+  const flags = dv.getUint8(1);
+  $('layout').value          = (flags & 0x01) ? '1' : '0';
+  $('uartEnabled').checked   = (flags & 0x02) !== 0;
+  $('octaveShift').value     = dv.getInt8(2);
+  $('stickFullUp').value     = dv.getUint8(3);
+  $('stickHalfUp').value     = dv.getUint8(4);
+  $('stickHalfDown').value   = dv.getUint8(5);
+  $('stickFullDown').value   = dv.getUint8(6);
+  $('deadzone').value        = dv.getUint16(7, true);
+  $('equipNote').value       = dv.getInt8(9);
+  $('pairNote').value        = dv.getInt8(10);
+  $('equipCC').value         = dv.getInt8(11);
+  equipDpadDir               = dv.getUint8(12);
+  $('vibratoGain').value     = dv.getUint8(13);
+  $('vibratoMaxDepth').value = dv.getUint8(14);
+  updateLabels();
+  renderEquipDpad();
+}
+
+function packConfigFromUI(command = 0) {
+  const buf = new ArrayBuffer(CONFIG_LEN);
+  const dv  = new DataView(buf);
+  const flags = ($('layout').value === '1' ? 0x01 : 0x00) | ($('uartEnabled').checked ? 0x02 : 0x00);
+  dv.setUint8(0, CONFIG_VERSION);
+  dv.setUint8(1, flags);
+  dv.setInt8(2, parseInt($('octaveShift').value, 10));
+  dv.setUint8(3, parseInt($('stickFullUp').value, 10));
+  dv.setUint8(4, parseInt($('stickHalfUp').value, 10));
+  dv.setUint8(5, parseInt($('stickHalfDown').value, 10));
+  dv.setUint8(6, parseInt($('stickFullDown').value, 10));
+  dv.setUint16(7, parseInt($('deadzone').value, 10), true);
+  dv.setInt8(9, parseInt($('equipNote').value, 10));
+  dv.setInt8(10, parseInt($('pairNote').value, 10));
+  dv.setInt8(11, parseInt($('equipCC').value, 10));
+  dv.setUint8(12, equipDpadDir);
+  dv.setUint8(13, parseInt($('vibratoGain').value, 10));
+  dv.setUint8(14, parseInt($('vibratoMaxDepth').value, 10));
+  dv.setUint8(15, command);
+  return buf;
+}
+
+function unpackMacro(dv, repeatsInputId) {
+  const result = [];
+  if (dv.byteLength < 2) return result;
+  $(repeatsInputId).value = dv.getUint8(0);
+  const count = Math.min(dv.getUint8(1), MAX_STEPS);
+  for (let i = 0; i < count; i++) {
+    const off = 2 + (i * 5);
+    if (off + 5 > dv.byteLength) break;
+    const buttons    = dv.getUint16(off, true);
+    const dpad       = dv.getUint8(off + 2);
+    const durationMs = dv.getUint16(off + 3, true);
+    result.push({
+      type: (buttons === 0 && dpad === 0) ? 'delay' : 'press',
+      buttons,
+      dpad,
+      durationMs
+    });
+  }
+  return result;
+}
+
+function packMacro(steps, repeatsInputId, fallbackRepeats) {
+  const buf = new ArrayBuffer(MACRO_LEN);
+  const dv  = new DataView(buf);
+  dv.setUint8(0, Math.max(1, Math.min(10, parseInt($(repeatsInputId).value, 10) || fallbackRepeats)));
+  dv.setUint8(1, Math.min(steps.length, MAX_STEPS));
+  for (let i = 0; i < Math.min(steps.length, MAX_STEPS); i++) {
+    const off = 2 + (i * 5);
+    const st  = steps[i];
+    dv.setUint16(off, st.type === 'delay' ? 0 : st.buttons, true);
+    dv.setUint8(off + 2, st.type === 'delay' ? 0 : st.dpad);
+    dv.setUint16(off + 3, Math.max(10, Math.min(10000, st.durationMs || 250)), true);
+  }
+  return buf;
+}
+
+async function readAllFromDongle() {
+  unpackConfigToUI(await configChar.readValue());
+  onConnectSteps = unpackMacro(await macroChar.readValue(), 'onConnectRepeats');
+  btn017Steps    = unpackMacro(await btn017Char.readValue(), 'btn017Repeats');
+  renderAllSequences();
+  log('Loaded settings, On Connect, and Pin 017 sequences from dongle.');
+}
+
+$('connectBtn').addEventListener('click', async () => {
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect();
+    return;
+  }
+  try {
+    log('Scanning for Switch2-Ocarina-MIDI...');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      setConnected(false);
+      log('Disconnected from dongle.');
+    });
+    const server  = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    configChar     = await service.getCharacteristic(CONFIG_CHAR_UUID);
+    macroChar      = await service.getCharacteristic(MACRO_CHAR_UUID);
+    btn017Char     = await service.getCharacteristic(BTN017_CHAR_UUID);
+    midiStreamChar = await service.getCharacteristic(MIDI_STREAM_CHAR_UUID);
+    setConnected(true);
+    await readAllFromDongle();
+  } catch (err) {
+    log('BLE error: ' + err.message);
+  }
+});
+
+$('saveBtn').addEventListener('click', async () => {
+  try {
+    await macroChar.writeValue(packMacro(onConnectSteps, 'onConnectRepeats', 4));
+    await btn017Char.writeValue(packMacro(btn017Steps, 'btn017Repeats', 1));
+    await configChar.writeValue(packConfigFromUI(0));
+    log('Applied live and saved all settings + both sequences to flash.');
+  } catch (err) {
+    log('Write failed: ' + err.message);
+  }
+});
+
+$('reloadBtn').addEventListener('click', async () => {
+  try { await readAllFromDongle(); }
+  catch (err) { log('Read failed: ' + err.message); }
+});
+
+$('testOnConnectBtn').addEventListener('click', async () => {
+  try {
+    await macroChar.writeValue(packMacro(onConnectSteps, 'onConnectRepeats', 4));
+    await configChar.writeValue(packConfigFromUI(1));
+    log('Running On Connect sequence on Switch 2...');
+  } catch (err) {
+    log('Trigger failed: ' + err.message);
+  }
+});
+
+$('testBtn017Btn').addEventListener('click', async () => {
+  try {
+    await btn017Char.writeValue(packMacro(btn017Steps, 'btn017Repeats', 1));
+    await configChar.writeValue(packConfigFromUI(3));
+    log('Running Pin 017 sequence on Switch 2...');
+  } catch (err) {
+    log('Trigger failed: ' + err.message);
+  }
+});
+
+$('resetBtn').addEventListener('click', async () => {
+  try {
+    await configChar.writeValue(packConfigFromUI(2));
+    log('Factory defaults restored. Reloading...');
+    setTimeout(() => readAllFromDongle().catch(() => {}), 350);
+  } catch (err) {
+    log('Reset failed: ' + err.message);
+  }
+});
+
+updateLabels();
+renderEquipDpad();
+renderAllSequences();
+</script>
+</body>
+</html>

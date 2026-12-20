@@ -1,0 +1,15 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Arduino build artifacts
+*.hex
+*.bin
+*.elf
+*.uf2
+build/
+
+# Editor folders
+.vscode/
+.idea/
