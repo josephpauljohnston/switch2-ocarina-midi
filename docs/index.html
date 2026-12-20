@@ -416,13 +416,13 @@
           </select>
         </div>
         <div class="field">
-          <label for="octaveShift">Playable Range <strong id="rangeLabel">C5 – E6</strong></label>
+          <label for="octaveShift">Playable Range <strong id="rangeLabel">B4 – F6</strong></label>
           <select id="octaveShift">
-            <option value="-2">-2 Octaves (C3 – E4)</option>
-            <option value="-1">-1 Octave (C4 – E5)</option>
-            <option value="0" selected>0 Default (C5 – E6)</option>
-            <option value="1">+1 Octave (C6 – E7)</option>
-            <option value="2">+2 Octaves (C7 – E8)</option>
+            <option value="-2">-2 Octaves (B2 – F4)</option>
+            <option value="-1">-1 Octave (B3 – F5)</option>
+            <option value="0" selected>0 Default (B4 – F6)</option>
+            <option value="1">+1 Octave (B5 – F7)</option>
+            <option value="2">+2 Octaves (B6 – F8)</option>
           </select>
         </div>
         <div class="check-row">
@@ -597,7 +597,7 @@ function fmtTime(ms) {
 
 function updateLabels() {
   const shift = parseInt($('octaveShift').value, 10);
-  $('rangeLabel').textContent        = `C${5 + shift} – E${6 + shift}`;
+  $('rangeLabel').textContent        = `B${4 + shift} – F${6 + shift}`;
   $('valFullUp').textContent         = $('stickFullUp').value;
   $('valHalfUp').textContent         = $('stickHalfUp').value;
   $('valHalfDown').textContent       = $('stickHalfDown').value;
@@ -766,7 +766,7 @@ function getSelectedNotes() {
 
 function getOcarinaBounds() {
   const shift = parseInt($('octaveShift').value, 10) * 12;
-  return { min: 72 + shift, max: 88 + shift };
+  return { min: 71 + shift, max: 89 + shift };
 }
 
 function updateTrackFitInfo() {

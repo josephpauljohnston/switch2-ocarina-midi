@@ -24,10 +24,10 @@ struct AdapterConfig {
   uint8_t  version;
   bool     useClassicLayout;
   bool     uartFallbackEnabled;
-  int8_t   octaveShift;        // -2 to +2 (0 = C5..E6)
+  int8_t   octaveShift;        // -2 to +2 (0 = B4..F6)
   uint8_t  stickFullUp;        // Whole step sharp (default 0)
-  uint8_t  stickHalfUp;        // Semitone sharp (default 64)
-  uint8_t  stickHalfDown;      // Semitone flat (default 192)
+  uint8_t  stickHalfUp;        // Retained for BLE config compatibility
+  uint8_t  stickHalfDown;      // Retained for BLE config compatibility
   uint8_t  stickFullDown;      // Whole step flat (default 255)
   uint16_t pitchBendDeadzone;  // 0..1024 (default 24 for LUMI Glide)
   int8_t   equipMidiNote;      // Default 48 (C3), -1 = disabled
@@ -389,9 +389,10 @@ int16_t toBaseOcarinaNote(uint8_t note) {
   return (int16_t)note - ((int16_t)cfg.octaveShift * 12);
 }
 
+// Full 19-note chromatic range: B4 (71) through F6 (89)
 bool isMappedNote(uint8_t note) {
   int16_t n = toBaseOcarinaNote(note);
-  return (n >= 72 && n <= 88);
+  return (n >= 71 && n <= 89);
 }
 
 void releaseAllButtons() {
@@ -422,27 +423,34 @@ void updateSwitchGamepad() {
 
     if (activeNote >= 0) {
       switch (toBaseOcarinaNote((uint8_t)activeNote)) {
-        case 72: Gamepad.press(btnD5); baseY = cfg.stickFullDown; break; // C5
-        case 73: Gamepad.press(btnD5); baseY = cfg.stickHalfDown; break; // C#5
-        case 74: Gamepad.press(btnD5);                            break; // D5
-        case 75: Gamepad.press(btnD5); baseY = cfg.stickHalfUp;   break; // D#5
-        case 76: Gamepad.press(btnD5); baseY = cfg.stickFullUp;   break; // E5
+        // D5 group (L / R)
+        case 71: Gamepad.press(btnD5); baseY = cfg.stickFullDown; dpadOut = NSGAMEPAD_DPAD_DOWN; break; // B4
+        case 72: Gamepad.press(btnD5); baseY = cfg.stickFullDown;                                break; // C5
+        case 73: Gamepad.press(btnD5);                            dpadOut = NSGAMEPAD_DPAD_DOWN; break; // C#5 / Db5
+        case 74: Gamepad.press(btnD5);                                                           break; // D5
+        case 75: Gamepad.press(btnD5);                            dpadOut = NSGAMEPAD_DPAD_UP;   break; // D#5 / Eb5
+        case 76: Gamepad.press(btnD5); baseY = cfg.stickFullUp;                                  break; // E5
 
-        case 77: Gamepad.press(btnF5);                            break; // F5
-        case 78: Gamepad.press(btnF5); baseY = cfg.stickHalfUp;   break; // F#5
-        case 79: Gamepad.press(btnF5); baseY = cfg.stickFullUp;   break; // G5
+        // F5 group (R / B)
+        case 77: Gamepad.press(btnF5);                                                           break; // F5
+        case 78: Gamepad.press(btnF5);                            dpadOut = NSGAMEPAD_DPAD_UP;   break; // F#5 / Gb5
+        case 79: Gamepad.press(btnF5); baseY = cfg.stickFullUp;                                  break; // G5
 
-        case 80: Gamepad.press(NSButton_A); baseY = cfg.stickHalfDown; break; // G#5
-        case 81: Gamepad.press(NSButton_A);                            break; // A5
-        case 82: Gamepad.press(NSButton_A); baseY = cfg.stickHalfUp;   break; // A#5
+        // A5 group (A)
+        case 80: Gamepad.press(NSButton_A);                       dpadOut = NSGAMEPAD_DPAD_DOWN; break; // G#5 / Ab5
+        case 81: Gamepad.press(NSButton_A);                                                      break; // A5
+        case 82: Gamepad.press(NSButton_A);                       dpadOut = NSGAMEPAD_DPAD_UP;   break; // A#5 / Bb5
 
-        case 83: Gamepad.press(NSButton_Y);                            break; // B5
+        // B5 group (Y)
+        case 83: Gamepad.press(NSButton_Y);                                                      break; // B5
 
-        case 84: Gamepad.press(NSButton_X); baseY = cfg.stickFullDown; break; // C6
-        case 85: Gamepad.press(NSButton_X); baseY = cfg.stickHalfDown; break; // C#6
-        case 86: Gamepad.press(NSButton_X);                            break; // D6
-        case 87: Gamepad.press(NSButton_X); baseY = cfg.stickHalfUp;   break; // D#6
-        case 88: Gamepad.press(NSButton_X); baseY = cfg.stickFullUp;   break; // E6
+        // D6 group (X)
+        case 84: Gamepad.press(NSButton_X); baseY = cfg.stickFullDown;                           break; // C6
+        case 85: Gamepad.press(NSButton_X);                       dpadOut = NSGAMEPAD_DPAD_DOWN; break; // C#6 / Db6
+        case 86: Gamepad.press(NSButton_X);                                                      break; // D6
+        case 87: Gamepad.press(NSButton_X);                       dpadOut = NSGAMEPAD_DPAD_UP;   break; // D#6 / Eb6
+        case 88: Gamepad.press(NSButton_X); baseY = cfg.stickFullUp;                             break; // E6
+        case 89: Gamepad.press(NSButton_X); baseY = cfg.stickFullUp; dpadOut = NSGAMEPAD_DPAD_UP; break; // F6
 
         default: break;
       }

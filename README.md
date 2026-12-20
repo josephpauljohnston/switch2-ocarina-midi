@@ -6,7 +6,7 @@ A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge buil
 
 - **Pure Single-Interface Switch 2 HID:** Strips CDC Serial and enumerates cleanly as a wired HORI Switch gamepad (`VID 0x0F0D` / `PID 0x00C1`).
 - **Dual-Role BLE (`7.5 ms` Low Latency):** Connects to your BLE MIDI keyboard as a Central while simultaneously hosting a Web Bluetooth configuration & live-streaming service as a Peripheral.
-- **Full Chromatic Ocarina Range (C5–E6):** Maps all 17 semitones with calibrated full-tilt (whole step) and half-tilt (semitone) Left Stick bends, plus octave shifting (`-2` to `+2`).
+- **Full 19-Note Chromatic Ocarina Range (B4–F6):** Maps all 19 playable semitones using exact digital **D-Pad Up/Down** (±1 semitone) and **Left Stick Full Up/Down** (±2 semitones), plus octave shifting (`-2` to `+2`).
 - **Last-Note Priority & MPE Vibrato:** Holding one key while tapping another cleanly returns to the first key on release. Includes per-channel MPE pitch-bend isolation with adjustable **Vibrato Gain** and **Max Depth** for ROLI LUMI Keys Glide expression.
 - **Web Bluetooth Configurator & Live `.mid` Streamer:** Adjust pitch bends, layouts, utility keys, **On Connect** macros, **Pin 017** button macros, and stream `.mid` files directly from Chrome or Edge—all saved to internal flash (`InternalFS`).
 
@@ -59,7 +59,7 @@ A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge buil
 ## Web Bluetooth Configurator & MIDI Player
 
 1. Open the hosted configurator in **Google Chrome** or **Microsoft Edge** (do **not** pair the dongle in Windows Bluetooth Settings first).
-   - **GitHub Pages:** `https://<your-username>.github.io/switch2-ocarina-midi/`
+   - **GitHub Pages:** [Click here for Bluetooth Configurator](https://josephpauljohnston.github.io/switch2-ocarina-midi/)
    - **Local Server:** Run `py -m http.server 8000` inside the `docs/` folder and open `http://localhost:8000`.
 2. Click **Connect BLE** and select **`Switch2-Ocarina-MIDI`**.
 3. Adjust any setting live while plugged into the Switch 2 and click **Apply & Save All to Flash**.
@@ -67,29 +67,29 @@ A low-latency **BLE MIDI + UART MIDI to Nintendo Switch 2** hardware bridge buil
 
 ---
 
-## Default 88-Key Keyboard Mapping
+## Default 19-Note Keyboard Mapping (B4–F6 / MIDI 71–89)
 
-### Ocarina Notes (C5–E6 / MIDI 72–88)
-
-| Key | MIDI | Normal Layout | Left Stick Y |
-| :--- | :---: | :---: | :--- |
-| **C5** | 72 | `L` | Full Down (`255`) |
-| **C#5 / Db5** | 73 | `L` | Half Down (`192`) |
-| **D5** | 74 | `L` | Center (`128`) |
-| **D#5 / Eb5** | 75 | `L` | Half Up (`64`) |
-| **E5** | 76 | `L` | Full Up (`0`) |
-| **F5** | 77 | `R` | Center (`128`) |
-| **F#5 / Gb5** | 78 | `R` | Half Up (`64`) |
-| **G5** | 79 | `R` | Full Up (`0`) |
-| **G#5 / Ab5** | 80 | `A` | Half Down (`192`) |
-| **A5** | 81 | `A` | Center (`128`) |
-| **A#5 / Bb5** | 82 | `A` | Half Up (`64`) |
-| **B5** | 83 | `Y` | Center (`128`) |
-| **C6** | 84 | `X` | Full Down (`255`) |
-| **C#6 / Db6** | 85 | `X` | Half Down (`192`) |
-| **D6** | 86 | `X` | Center (`128`) |
-| **D#6 / Eb6** | 87 | `X` | Half Up (`64`) |
-| **E6** | 88 | `X` | Full Up (`0`) |
+| Key | MIDI | Normal Layout | Left Stick Y | D-Pad |
+| :--- | :---: | :---: | :---: | :---: |
+| **B4** | 71 | `L` | Full Down (`255`) | **Down** |
+| **C5** | 72 | `L` | Full Down (`255`) | — |
+| **C#5 / Db5** | 73 | `L` | Center (`128`) | **Down** |
+| **D5** | 74 | `L` | Center (`128`) | — |
+| **D#5 / Eb5** | 75 | `L` | Center (`128`) | **Up** |
+| **E5** | 76 | `L` | Full Up (`0`) | — |
+| **F5** | 77 | `R` | Center (`128`) | — |
+| **F#5 / Gb5** | 78 | `R` | Center (`128`) | **Up** |
+| **G5** | 79 | `R` | Full Up (`0`) | — |
+| **G#5 / Ab5** | 80 | `A` | Center (`128`) | **Down** |
+| **A5** | 81 | `A` | Center (`128`) | — |
+| **A#5 / Bb5** | 82 | `A` | Center (`128`) | **Up** |
+| **B5** | 83 | `Y` | Center (`128`) | — |
+| **C6** | 84 | `X` | Full Down (`255`) | — |
+| **C#6 / Db6** | 85 | `X` | Center (`128`) | **Down** |
+| **D6** | 86 | `X` | Center (`128`) | — |
+| **D#6 / Eb6** | 87 | `X` | Center (`128`) | **Up** |
+| **E6** | 88 | `X` | Full Up (`0`) | — |
+| **F6** | 89 | `X` | Full Up (`0`) | **Up** |
 
 ### Utility Controls
 - **C3 (MIDI 48)** or **Sustain Pedal (CC 64):** D-Pad Left (Equip Ocarina)
